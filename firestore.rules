@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validations ---
+
+    function isValidPost(data) {
+      return data.userId == request.auth.uid
+        && data.authorName is string && data.authorName.size() <= 300
+        && data.content is string && data.content.size() <= 10000
+        && (!data.keys().hasAll(['imageUrl']) || data.imageUrl == null || (data.imageUrl is string && data.imageUrl.size() <= 1048576))
+        && (!data.keys().hasAll(['cropType']) || data.cropType == null || (data.cropType is string && data.cropType.size() <= 100))
+        && data.createdAt == request.time;
+    }
+
+    function isValidComment(data) {
+      return data.userId == request.auth.uid
+        && data.authorName is string && data.authorName.size() <= 200
+        && data.postId is string 
+        && data.content is string && data.content.size() <= 5000
+        && data.createdAt == request.time;
+    }
+
+    function isValidConsultation(data) {
+      return data.userId == request.auth.uid
+        && data.messages is list
+        && data.lastUpdated == request.time;
+    }
+
+    function isValidUser(data) {
+      return data.displayName is string && data.displayName.size() <= 100
+        && (!data.keys().hasAll(['bio']) || data.bio == null || (data.bio is string && data.bio.size() <= 500))
+        && (!data.keys().hasAll(['location']) || data.location == null || (data.location is string && data.location.size() <= 200))
+        && (!data.keys().hasAll(['avatarUrl']) || data.avatarUrl == null || (data.avatarUrl is string && data.avatarUrl.size() <= 1000))
+        && data.updatedAt == request.time;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming());
+    }
+
+    match /posts/{postId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidPost(incoming());
+      allow update: if isSignedIn() && isOwner(existing().userId) && incoming().userId == existing().userId;
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+
+    match /comments/{commentId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidComment(incoming());
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+
+    match /consultations/{chatId} {
+      allow read: if isSignedIn() && isOwner(resource.data.userId);
+      allow create: if isSignedIn() && isValidConsultation(incoming());
+      allow update: if isSignedIn() && isOwner(existing().userId) && isValidConsultation(incoming());
+    }
+  }
+}

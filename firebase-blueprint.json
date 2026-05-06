@@ -1,0 +1,82 @@
+{
+  "entities": {
+    "Post": {
+      "title": "Community Post",
+      "description": "A question or update shared by a farmer.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "content": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "cropType": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "content", "createdAt"]
+    },
+    "Comment": {
+      "title": "Post Comment",
+      "description": "Peer feedback on a community post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "userId", "content", "createdAt"]
+    },
+    "Consultation": {
+      "title": "AI Consultation",
+      "description": "A conversation record between a farmer and the AI agronomist.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "messages": { 
+          "type": "array", 
+          "items": { 
+            "type": "object", 
+            "properties": {
+              "role": { "type": "string", "enum": ["user", "model"] },
+              "text": { "type": "string" }
+            }
+          } 
+        },
+        "lastUpdated": { "type": "string", "format": "date-time" }
+      }
+    },
+    "User": {
+      "title": "Farmer Profile",
+      "description": "Extended profile information for a farmer.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "bio": { "type": "string" },
+        "location": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["displayName", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Farmer profile details."
+    },
+    "posts/{postId}": {
+      "schema": "Post",
+      "description": "Global feed for farmer interactions."
+    },
+    "comments/{commentId}": {
+      "schema": "Comment",
+      "description": "Nested discussions under posts."
+    },
+    "consultations/{chatId}": {
+      "schema": "Consultation",
+      "description": "Private agricultural AI consultations."
+    }
+  }
+}

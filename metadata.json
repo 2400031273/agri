@@ -1,0 +1,6 @@
+{
+  "name": "AgriLink | Farmer Social & AI",
+  "description": "A collaborative platform for farmers to share knowledge and receive AI-powered agricultural advice for crop health and pest control.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": []
+}
